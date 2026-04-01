@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - LLM_PROVIDER=${LLM_PROVIDER:-openai}
+      - LLM_MODEL=${LLM_MODEL:-gpt-4o}
+      - LLM_API_KEY=${LLM_API_KEY}
+      - LLM_BASE_URL=${LLM_BASE_URL:-https://api.openai.com/v1}
+      - REDIS_URL=redis://redis:6379/0
+      - POSTGRES_URL=postgresql+asyncpg://henryiway:henryiway_pass@postgres:5432/henryiway
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION=henryiway_regulations
+    depends_on:
+      - redis
+      - postgres
+      - qdrant
+    networks:
+      - henryiway-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - henryiway-network
+
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=henryiway
+      - POSTGRES_PASSWORD=henryiway_pass
+      - POSTGRES_DB=henryiway
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - henryiway-network
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    networks:
+      - henryiway-network
+
+volumes:
+  redis_data:
+  postgres_data:
+  qdrant_data:
+
+networks:
+  henryiway-network:
+    driver: bridge
